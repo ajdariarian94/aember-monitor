@@ -26,6 +26,19 @@ aember-cli/run.py                        `aember` CLI: sdk, build, pack, install
                                          (aember-build-helper's project-cli/, told NAME etc.)
 ```
 
+## How it runs
+
+- aember-stats writes one JSON line per second to
+  `/run/aember-stats/stats.sock`; both containers bind that directory from
+  the device (read-only here). The monitor reconnects by itself, so the two
+  start in any order.
+- Display: Qt's `linuxfb` on `/dev/fb0` (bound in when the device has one);
+  without a framebuffer it draws offscreen (QEMU tests, `--screenshot`).
+  `QT_QPA_PLATFORM` overrides both.
+- One font (DejaVu Sans) ships in the container; no fontconfig. glibc
+  targets also get the sysroot's locale archive for `C.UTF-8`.
+- `aember-monitor [--socket PATH] [--screenshot FILE.png [--quit]]`.
+
 ## Rules
 
 - Releases: push a `v*` tag; `.github/workflows/release.yml` (aember-build-helper's
