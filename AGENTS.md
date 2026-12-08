@@ -28,6 +28,10 @@ aember-cli/run.py                        `aember` CLI: sdk, build, pack, install
 
 ## Rules
 
+- Releases: push a `v*` tag; `.github/workflows/release.yml` (aember-build-helper's
+  reusable `release-container.yml`) builds every aember target, signs each
+  `.aember` with the `AEMBER_SIGNING_KEY` secret (the release key aember's
+  boards trust) and publishes `<name>-<arch>.aember`.
 - **Qt stays minimal**: Core, Gui and Network from the SDK's qtbase (built
   with `gui linuxfb no-opengl png zlib`). No widgets, QML, OpenGL, fontconfig
   or input; nothing outside qtbase. A feature that needs more is a change to
