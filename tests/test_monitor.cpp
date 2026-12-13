@@ -10,6 +10,7 @@
 #include <aember-monitor/dashboard.h>
 #include <aember-monitor/model.h>
 #include <aember-monitor/monitor-window.h>
+#include <aember-monitor/platform.h>
 
 using namespace aember::monitor;
 
@@ -160,6 +161,25 @@ class MonitorTest : public QObject {
     QVERIFY(server.listen(path));
     // The retry timer runs on the event loop: wait while it spins.
     QTRY_VERIFY_WITH_TIMEOUT(server.hasPendingConnections(), 5000);
+  }
+
+  void drawsOnTheFramebufferOnlyIfItIsADevice() {
+    // Regression: on a device without a framebuffer (QEMU raspi3b), LXC's
+    // optional /dev/fb0 bind left an empty file in the container; the
+    // monitor took it for a framebuffer, linuxfb aborted, and the container
+    // restarted every 2 s instead of drawing offscreen.
+    QTemporaryDir dir;
+    const QString file = dir.filePath(QStringLiteral("fb0"));
+    QFile empty{file};
+    QVERIFY(empty.open(QIODevice::WriteOnly));
+    empty.close();
+    QCOMPARE(ChoosePlatform(file), QByteArray("offscreen"));
+    QCOMPARE(ChoosePlatform(dir.filePath(QStringLiteral("missing"))),
+             QByteArray("offscreen"));
+    QCOMPARE(ChoosePlatform(dir.path()), QByteArray("offscreen"));
+    // Any character device passes (the CI runner has no /dev/fb0).
+    QCOMPARE(ChoosePlatform(QStringLiteral("/dev/null")),
+             QByteArray("linuxfb"));
   }
 };
 

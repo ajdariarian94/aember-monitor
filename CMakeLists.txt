@@ -15,7 +15,7 @@ find_package(Qt6 REQUIRED COMPONENTS Core Gui Network)
 add_compile_options(-Wall -Wextra -Wpedantic -Werror)
 
 add_library(aember-monitor-lib STATIC src/model.cpp src/dashboard.cpp
-                                      src/monitor-window.cpp)
+                                      src/monitor-window.cpp src/platform.cpp)
 target_include_directories(aember-monitor-lib PUBLIC include)
 target_link_libraries(aember-monitor-lib PUBLIC Qt6::Core Qt6::Gui Qt6::Network)
 

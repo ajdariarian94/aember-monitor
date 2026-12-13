@@ -2,12 +2,11 @@
  * @file main.cpp
  * @brief aember-monitor: a full-screen view of aember-stats' samples.
  *
- * The platform: linuxfb when the device has /dev/fb0, otherwise offscreen
+ * The platform: linuxfb when /dev/fb0 is a framebuffer device, otherwise
+ * offscreen
  * (headless QEMU, CI): it still connects and renders, so `--screenshot`
  * works anywhere. QT_QPA_PLATFORM set by the environment always wins.
  */
-#include <QFile>
-#include <QFileInfo>
 #include <QGuiApplication>
 #include <QTextStream>
 #include <cstdlib>
@@ -16,6 +15,7 @@
 #include <string_view>
 
 #include <aember-monitor/monitor-window.h>
+#include <aember-monitor/platform.h>
 
 namespace {
 
@@ -56,10 +56,12 @@ int main(int argc, char** argv) {
   }
 
   if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
-    const bool fb = QFileInfo::exists(QStringLiteral("/dev/fb0"));
-    qputenv("QT_QPA_PLATFORM", fb ? "linuxfb" : "offscreen");
-    if (!fb)
-      QTextStream{stdout} << "aember-monitor: no /dev/fb0, drawing offscreen\n";
+    const QByteArray platform =
+        aember::monitor::ChoosePlatform(QStringLiteral("/dev/fb0"));
+    qputenv("QT_QPA_PLATFORM", platform);
+    if (platform != "linuxfb")
+      QTextStream{stdout} << "aember-monitor: no framebuffer device /dev/fb0, "
+                             "drawing offscreen\n";
   }
   if (qEnvironmentVariableIsEmpty("QT_QPA_FONTDIR")) {
     qputenv("QT_QPA_FONTDIR", QByteArray::fromStdString(FontDir()));
