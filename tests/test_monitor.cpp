@@ -1,11 +1,15 @@
 #include <QColor>
+#include <QFile>
+#include <QFileInfo>
 #include <QImage>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QPainter>
+#include <QProcess>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <algorithm>
 
 #include <aember-monitor/dashboard.h>
 #include <aember-monitor/model.h>
@@ -42,6 +46,26 @@ int CountColor(const QImage& image, QColor c) {
     }
   }
   return n;
+}
+
+/// How to start @p binary like this test was started: through the SDK's
+/// loader with its --library-path when the test runs that way (`run.py
+/// test`), else directly.
+QStringList ChildCommand(const QString& binary) {
+  const QString self = QFile::symLinkTarget(QStringLiteral("/proc/self/exe"));
+  if (!QFileInfo{self}.fileName().startsWith(QLatin1String("ld-"))) {
+    return {binary};
+  }
+  QFile cmdline{QStringLiteral("/proc/self/cmdline")};
+  if (!cmdline.open(QIODevice::ReadOnly)) return {binary};
+  const QList<QByteArray> args = cmdline.readAll().split('\0');
+  QStringList command{self};
+  const auto it = std::find(args.begin(), args.end(), "--library-path");
+  if (it != args.end() && std::next(it) != args.end()) {
+    command << QStringLiteral("--library-path")
+            << QString::fromLocal8Bit(*std::next(it));
+  }
+  return command << binary;
 }
 
 }  // namespace
@@ -150,6 +174,37 @@ class MonitorTest : public QObject {
     const QImage shot{png};
     QCOMPARE(shot.size(), QSize(640, 400));
     QVERIFY(CountColor(shot, QColor{0x1d, 0x21, 0x28}) > 640);  // the panels
+  }
+
+  // The real program (main.cpp: flags, platform, fonts) against a fake
+  // aember-stats socket: one sample in, a screenshot out, exit 0.
+  void theProgramDrawsAFakeFeed() {
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("stats.sock"));
+    QLocalServer server;
+    QVERIFY(server.listen(path));
+    const QString png = dir.filePath(QStringLiteral("program.png"));
+    QStringList command = ChildCommand(QStringLiteral(AEMBER_MONITOR_BINARY));
+    QProcess program;
+    program.setProcessChannelMode(QProcess::ForwardedChannels);
+    program.start(command.takeFirst(),
+                  command << QStringLiteral("--socket") << path
+                          << QStringLiteral("--screenshot") << png
+                          << QStringLiteral("--quit"));
+    QVERIFY(program.waitForStarted(5000));
+    QTRY_VERIFY_WITH_TIMEOUT(server.hasPendingConnections(), 10000);
+    QLocalSocket* client = server.nextPendingConnection();
+    client->write(kSample + "\n");
+    client->flush();
+    QTRY_VERIFY_WITH_TIMEOUT(program.state() == QProcess::NotRunning, 10000);
+    QCOMPARE(program.exitStatus(), QProcess::NormalExit);
+    QCOMPARE(program.exitCode(), 0);
+    const QImage shot{png};
+    QVERIFY(!shot.isNull());
+    QVERIFY(CountColor(shot, QColor{0x1d, 0x21, 0x28}) >
+            shot.width());                                    // panels
+    QVERIFY(CountColor(shot, QColor{0xe5, 0x53, 0x4b}) > 4);  // failed: red
+    QVERIFY(CountColor(shot, QColor{0x4c, 0xc3, 0x8a}) > 4);  // running: green
   }
 
   void reconnectsWhenAemberStatsComesBack() {

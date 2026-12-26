@@ -18,7 +18,8 @@ include/aember-monitor/model.h           Sample: the JSON line, parsed leniently
 include/aember-monitor/dashboard.h       Paint(): one frame, pure (QPainter)
 include/aember-monitor/monitor-window.h  QRasterWindow + QLocalSocket client
 src/main.cpp                             platform (linuxfb/offscreen), font dir, flags
-tests/test_monitor.cpp                   Qt Test: parser, drawing, socket client
+tests/test_monitor.cpp                   Qt Test: parser, drawing, socket client, the real
+                                         program against a fake aember-stats socket
 fuzz/                                    libFuzzer target (host clang, Ubuntu's Qt)
 assets/fonts/                            DejaVu Sans (the only font) + its license
 aember-container.json                    container manifest (aember-build-helper)
