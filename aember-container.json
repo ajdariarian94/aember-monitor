@@ -9,7 +9,8 @@
   },
   "network": "isolated",
   "devices": [
-    "/dev/fb0"
+    "/dev/fb0",
+    "/dev/tty0"
   ],
   "restart_policy": "always",
   "max_restart_attempts": 0,
