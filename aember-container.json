@@ -19,10 +19,10 @@
   "console_log": true,
   "compression": "xz",
   "lxc": [
-    "# aember-stats' socket: /run/aember-stats on the host, read-only here (same hook as aember-stats: whichever starts first creates it)",
-    "lxc.hook.pre-start = /bin/sh -c \"mkdir -p /run/aember-stats\"",
+    "# aember-stats' socket: /run/aember-stats on the host, read-only here (host_dirs creates it)",
     "lxc.mount.entry = /run/aember-stats run/aember-stats none bind,ro,create=dir 0 0"
   ],
+  "host_dirs": ["/run/aember-stats"],
   "files": [
     {
       "src": "{sysroot}/usr/lib/locale/locale-archive",

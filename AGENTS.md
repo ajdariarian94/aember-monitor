@@ -58,8 +58,9 @@ aember-cli/run.py                        `aember` CLI: sdk, build, pack, install
 - The JSON format is aember-stats' (`version` 1). Parse leniently (missing
   fields keep defaults), reject other versions, never crash on bad input.
   Format changes go into both repos together.
-- The socket directory comes from the LXC pre-start hook + bind mount in
-  `aember-container.json`, the same as aember-stats' (read-only here).
+- The socket directory comes from `host_dirs` (aember's containerd creates
+  it) + a bind mount in `aember-container.json`, the same as aember-stats'
+  (read-only here). No `lxc.hook.*`: aember refuses it in unsigned packages.
 - The CLI is shared with aember-stats, aember-auth and aember-fleet: it
   lives in the aember-build-helper submodule (`project-cli/`, stdlib
   Python, never pip-installed); `aember-cli/run.py` holds the differences
